@@ -1,41 +1,44 @@
-const CACHE_NAME = 'sudoku-cache-v1.0.2'; // 버전을 v1에서 v2로 올렸습니다. 수정할 때마다 이 숫자를 올리세요.
-const ASSETS = [
-  './',
-  './index.html',
-  './manifest.json'
-];
+const APP_VERSION = "1.0.3"; // 여기서만 버전을 관리하세요!
+const CACHE_NAME = 'gugudan-cache-v' + APP_VERSION;
+const ASSETS = ['./', './index.html', './manifest.json'];
 
-// 설치 단계: 새 캐시 생성 및 파일 저장
+// 버전 요청 응답 리스너
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'GET_VERSION') {
+    event.source.postMessage({
+      type: 'VERSION_RESPONSE',
+      version: APP_VERSION
+    });
+  }
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('install', (event) => {
-  self.skipWaiting(); // 새로운 서비스 워커가 발견되면 즉시 활성화
+  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS);
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
   );
 });
 
-// 활성화 단계: 이전 버전의 낡은 캐시들을 모두 삭제 (매우 중요)
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            console.log('낡은 캐시 삭제 중:', cacheName);
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    })
+    Promise.all([
+      self.clients.claim(),
+      caches.keys().then((cacheNames) => {
+        return Promise.all(
+          cacheNames.map((cacheName) => {
+            if (cacheName !== CACHE_NAME) return caches.delete(cacheName);
+          })
+        );
+      })
+    ])
   );
 });
 
-// 요청 단계: 캐시 우선 전략
 self.addEventListener('fetch', (event) => {
   event.respondWith(
-    caches.match(event.request).then((response) => {
-      return response || fetch(event.request);
-    })
+    caches.match(event.request).then((response) => response || fetch(event.request))
   );
 });
