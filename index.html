@@ -162,48 +162,46 @@
 
 	<script>
 		// 버전 표시 함수
-function updateVersionDisplay() {
-    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-        navigator.serviceWorker.controller.postMessage({ type: 'GET_VERSION' });
-    }
-}
-
-// 버전 응답 리스너
-navigator.serviceWorker.addEventListener('message', (event) => {
-    if (event.data && event.data.type === 'VERSION_RESPONSE') {
-        document.getElementById('version').innerText = 'v' + event.data.version;
-    }
-});
-
-if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        // 파일명 고정! 뒤에 쿼리스트링을 붙여 캐시를 최소화합니다.
-        navigator.serviceWorker.register('sw.js').then(reg => {
-            updateVersionDisplay();
-
-            // [핵심] 브라우저가 sw.js의 변경사항을 즉시 확인하도록 강제 요청
-            reg.update(); 
-
-            reg.onupdatefound = () => {
-                const installingWorker = reg.installing;
-                installingWorker.onstatechange = () => {
-                    if (installingWorker.state === 'installed') {
-                        if (navigator.serviceWorker.controller) {
-                            if (confirm("새로운 버전이 업데이트 되었습니다. 적용하시겠습니까?")) {
-                                reg.waiting?.postMessage({ type: 'SKIP_WAITING' });
-                                window.location.reload();
-                            }
-                        }
-                    }
-                };
-            };
-        });
-    });
-}
-
-// 페이지 로드 시 실행
-updateVersionDisplay();
-
+		function updateVersionDisplay() {
+		    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+		        navigator.serviceWorker.controller.postMessage({ type: 'GET_VERSION' });
+		    }
+		}
+		
+		// 버전 응답 리스너
+		navigator.serviceWorker.addEventListener('message', (event) => {
+		    if (event.data && event.data.type === 'VERSION_RESPONSE') {
+		        document.getElementById('version').innerText = 'v' + event.data.version;
+		    }
+		});
+		
+		if ('serviceWorker' in navigator) {
+		    window.addEventListener('load', () => {
+		        // 파일명 고정! 뒤에 쿼리스트링을 붙여 캐시를 최소화합니다.
+		        navigator.serviceWorker.register('sw.js').then(reg => {
+		            updateVersionDisplay();
+		
+		            // [핵심] 브라우저가 sw.js의 변경사항을 즉시 확인하도록 강제 요청
+		            reg.update(); 
+		
+		            reg.onupdatefound = () => {
+		                const installingWorker = reg.installing;
+		                installingWorker.onstatechange = () => {
+		                    if (installingWorker.state === 'installed') {
+		                        if (navigator.serviceWorker.controller) {
+		                            if (confirm("새로운 버전이 업데이트 되었습니다. 적용하시겠습니까?")) {
+		                                reg.waiting?.postMessage({ type: 'SKIP_WAITING' });
+		                                window.location.reload();
+		                            }
+		                        }
+		                    }
+		                };
+		            };
+		        });
+		    });
+		}		
+		// 페이지 로드 시 실행
+		updateVersionDisplay();
 	</script>
 </head>
 <body>
