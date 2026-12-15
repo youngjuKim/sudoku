@@ -161,13 +161,31 @@
 	<link rel="apple-touch-icon" href="icon-192.png">
 
 	<script>
-		// 서비스 워커 등록 (오프라인 작동을 가능하게 함)
+		// 서비스 워커 등록 및 업데이트 감지 로직
 		if ('serviceWorker' in navigator) {
-			window.addEventListener('load', () => {
-				navigator.serviceWorker.register('sw.js')
-					.then(reg => console.log('서비스 워커 등록 성공!'))
-					.catch(err => console.log('등록 실패:', err));
-			});
+		    window.addEventListener('load', () => {
+		        navigator.serviceWorker.register('sw.js').then(reg => {
+		            // 1. 주기적으로 업데이트 확인 (예: 1시간마다)
+		            setInterval(() => {
+		                reg.update();
+		            }, 3600000);
+		
+		            // 2. 새로운 서비스 워커가 설치되었을 때 처리
+		            reg.onupdatefound = () => {
+		                const installingWorker = reg.installing;
+		                installingWorker.onstatechange = () => {
+		                    if (installingWorker.state === 'installed') {
+		                        if (navigator.serviceWorker.controller) {
+		                            // 기존 버전이 이미 실행 중인 경우에만 알림창 표시
+		                            if (confirm("새로운 버전이 업데이트 되었습니다. 지금 적용하시겠습니까?")) {
+		                                window.location.reload();
+		                            }
+		                        }
+		                    }
+		                };
+		            };
+		        }).catch(err => console.log('SW 등록 실패:', err));
+		    });
 		}
 	</script>
 </head>
@@ -379,34 +397,6 @@
             this.classList.toggle('active');
             alert(isNoteMode ? "메모 모드가 활성화되었습니다. (웹버전에서는 단순 숫자입력으로 대체됩니다)" : "숫자 입력 모드입니다.");
         };
-
-		// 서비스 워커 등록 및 업데이트 감지 로직
-		if ('serviceWorker' in navigator) {
-		    window.addEventListener('load', () => {
-		        navigator.serviceWorker.register('sw.js').then(reg => {
-		            // 1. 주기적으로 업데이트 확인 (예: 1시간마다)
-		            setInterval(() => {
-		                reg.update();
-		            }, 3600000);
-		
-		            // 2. 새로운 서비스 워커가 설치되었을 때 처리
-		            reg.onupdatefound = () => {
-		                const installingWorker = reg.installing;
-		                installingWorker.onstatechange = () => {
-		                    if (installingWorker.state === 'installed') {
-		                        if (navigator.serviceWorker.controller) {
-		                            // 기존 버전이 이미 실행 중인 경우에만 알림창 표시
-		                            if (confirm("새로운 버전이 업데이트 되었습니다. 지금 적용하시겠습니까?")) {
-		                                window.location.reload();
-		                            }
-		                        }
-		                    }
-		                };
-		            };
-		        }).catch(err => console.log('SW 등록 실패:', err));
-		    });
-		}
-
         initBoard();
     </script>
 </body>
